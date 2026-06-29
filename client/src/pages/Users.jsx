@@ -24,7 +24,9 @@ export default function Users() {
     e.preventDefault();
     try {
       if (editingUser) {
-        await API.put(`/users/${editingUser._id}`, form);
+        const payload = { name: form.name, email: form.email, role: form.role };
+        if (form.password) payload.password = form.password;
+        await API.put(`/users/${editingUser._id}`, payload);
         toast.success('User updated');
       } else {
         await API.post('/auth/register', form);
@@ -162,12 +164,10 @@ export default function Users() {
                 <label className="block text-sm text-dark-300 mb-1">Email</label>
                 <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="input-field" required />
               </div>
-              {!editingUser && (
-                <div>
-                  <label className="block text-sm text-dark-300 mb-1">Password</label>
-                  <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="input-field" required={!editingUser} />
-                </div>
-              )}
+              <div>
+                <label className="block text-sm text-dark-300 mb-1">Password{editingUser ? ' (leave blank to keep current)' : ''}</label>
+                <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="input-field" required={!editingUser} minLength={6} placeholder={editingUser ? 'Leave blank to keep current' : ''} />
+              </div>
               <div>
                 <label className="block text-sm text-dark-300 mb-1">Role</label>
                 <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="input-field">

@@ -44,14 +44,17 @@ export default function Alerts() {
   };
 
   const severityColor = {
-    critical: 'bg-red-500/20 text-red-400 border-red-500/30',
-    high: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
-    medium: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
-    low: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+    critical: 'bg-red-500/20 text-red-400',
+    high: 'bg-orange-500/20 text-orange-400',
+    medium: 'bg-amber-500/20 text-amber-400',
+    low: 'bg-blue-500/20 text-blue-400',
   };
 
-  const severityDot = {
-    critical: 'bg-red-500', high: 'bg-orange-500', medium: 'bg-amber-500', low: 'bg-blue-500',
+  const severityBorder = {
+    critical: 'border-red-500/30',
+    high: 'border-orange-500/30',
+    medium: 'border-amber-500/30',
+    low: 'border-blue-500/30',
   };
 
   if (loading) {
@@ -93,7 +96,7 @@ export default function Alerts() {
         {alerts.map((alert) => {
           const Icon = typeIcons[alert.type] || AlertTriangle;
           return (
-            <div key={alert._id} className={`glass-card p-5 border-l-4 ${alert.isResolved ? 'border-dark-600 opacity-60' : severityColor[alert.severity].split(' ')[2] || 'border-dark-600'}`}>
+            <div key={alert._id} className={`glass-card p-5 border-l-4 ${alert.isResolved ? 'border-dark-600 opacity-60' : severityBorder[alert.severity] || 'border-dark-600'}`}>
               <div className="flex items-start gap-4">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${severityColor[alert.severity].split(' ').slice(0, 2).join(' ')}`}>
                   <Icon className="w-5 h-5" />

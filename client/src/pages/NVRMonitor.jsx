@@ -1,15 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
 import API from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
 import {
   HardDrive, Cpu, MemoryStick, Thermometer, Database, Wifi,
-  WifiOff, AlertTriangle, Server, Clock, ChevronRight, Activity
+  WifiOff, AlertTriangle, Server, Clock, ChevronRight, Activity,
+  Plus, Edit3, Trash2, X, Save
 } from 'lucide-react';
 
+const emptyNvr = { name: '', ipAddress: '', status: 'online', totalChannels: 16, activeChannels: 0, storageTotal: 4000, storageUsed: 0, cpuUsage: 0, ramUsage: 0, temperature: 30, uptime: '0d 0h', firmware: '' };
+
 export default function NVRMonitor() {
+  const { isAdmin } = useAuth();
   const [nvrs, setNvrs] = useState([]);
   const [stats, setStats] = useState({ total: 0, online: 0, totalStorage: 0, usedStorage: 0, avgCpu: 0, avgRam: 0 });
   const [loading, setLoading] = useState(true);
   const [selectedNvr, setSelectedNvr] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [editingNvr, setEditingNvr] = useState(null);
+  const [form, setForm] = useState(emptyNvr);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   const fetchData = useCallback(() => {
     Promise.all([
@@ -28,6 +38,48 @@ export default function NVRMonitor() {
     return () => clearInterval(interval);
   }, []);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingNvr) {
+        await API.put(`/nvr/${editingNvr._id}`, form);
+        toast.success('NVR updated');
+      } else {
+        await API.post('/nvr', form);
+        toast.success('NVR added');
+      }
+      setShowModal(false);
+      setEditingNvr(null);
+      setForm(emptyNvr);
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Operation failed');
+    }
+  };
+
+  const handleEdit = (nvr) => {
+    setEditingNvr(nvr);
+    setForm({
+      name: nvr.name, ipAddress: nvr.ipAddress, status: nvr.status,
+      totalChannels: nvr.totalChannels, activeChannels: nvr.activeChannels,
+      storageTotal: nvr.storageTotal, storageUsed: nvr.storageUsed,
+      cpuUsage: nvr.cpuUsage, ramUsage: nvr.ramUsage,
+      temperature: nvr.temperature, uptime: nvr.uptime, firmware: nvr.firmware || '',
+    });
+    setShowModal(true);
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await API.delete(`/nvr/${id}`);
+      toast.success('NVR deleted');
+      setDeleteConfirm(null);
+      fetchData();
+    } catch (err) {
+      toast.error('Delete failed');
+    }
+  };
+
   const statusColor = { online: 'text-emerald-400', offline: 'text-red-400', warning: 'text-amber-400' };
   const statusBg = { online: 'bg-emerald-500/20', offline: 'bg-red-500/20', warning: 'bg-amber-500/20' };
 
@@ -43,9 +95,17 @@ export default function NVRMonitor() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">NVR Monitoring</h1>
-        <p className="text-dark-400 mt-1">Monitor Network Video Recorder status and performance</p>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white">NVR Monitoring</h1>
+          <p className="text-dark-400 mt-1">Monitor Network Video Recorder status and performance</p>
+        </div>
+        {isAdmin && (
+          <button onClick={() => { setForm(emptyNvr); setEditingNvr(null); setShowModal(true); }} className="btn-primary flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Add NVR
+          </button>
+        )}
       </div>
 
       {/* Overview Stats */}
@@ -135,14 +195,106 @@ export default function NVRMonitor() {
             </div>
 
             {selectedNvr?._id === nvr._id && (
-              <div className="mt-4 pt-4 border-t border-dark-700/50 text-sm space-y-2">
-                <div className="flex justify-between"><span className="text-dark-400">Firmware</span><span className="text-white">{nvr.firmware}</span></div>
-                <div className="flex justify-between"><span className="text-dark-400">Last Checked</span><span className="text-white">{new Date(nvr.lastChecked).toLocaleString()}</span></div>
+              <div className="mt-4 pt-4 border-t border-dark-700/50 space-y-2">
+                <div className="flex justify-between text-sm"><span className="text-dark-400">Firmware</span><span className="text-white">{nvr.firmware}</span></div>
+                <div className="flex justify-between text-sm"><span className="text-dark-400">Last Checked</span><span className="text-white">{new Date(nvr.lastChecked).toLocaleString()}</span></div>
+                {isAdmin && (
+                  <div className="flex items-center gap-2 pt-3">
+                    <button onClick={(e) => { e.stopPropagation(); handleEdit(nvr); }} className="btn-ghost text-sm border border-dark-600/50 flex items-center gap-1 flex-1 justify-center">
+                      <Edit3 className="w-4 h-4" /> Edit
+                    </button>
+                    <button onClick={(e) => { e.stopPropagation(); setDeleteConfirm(nvr._id); }} className="btn-ghost text-sm border border-red-600/50 text-red-400 flex items-center gap-1 flex-1 justify-center hover:bg-red-500/10">
+                      <Trash2 className="w-4 h-4" /> Delete
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
         ))}
       </div>
+
+      {/* Add/Edit Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onClick={() => setShowModal(false)}>
+          <div className="w-full max-w-lg glass-card p-6 my-auto max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold text-white">{editingNvr ? 'Edit NVR' : 'Add New NVR'}</h2>
+              <button onClick={() => setShowModal(false)} className="text-dark-400 hover:text-white"><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Name</label>
+                  <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input-field" required />
+                </div>
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">IP Address</label>
+                  <input value={form.ipAddress} onChange={(e) => setForm({ ...form, ipAddress: e.target.value })} className="input-field" required />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Status</label>
+                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="input-field">
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                    <option value="warning">Warning</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Firmware</label>
+                  <input value={form.firmware} onChange={(e) => setForm({ ...form, firmware: e.target.value })} className="input-field" placeholder="v4.2.1" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Total Channels</label>
+                  <input type="number" value={form.totalChannels} onChange={(e) => setForm({ ...form, totalChannels: Number(e.target.value) })} className="input-field" />
+                </div>
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Active Channels</label>
+                  <input type="number" value={form.activeChannels} onChange={(e) => setForm({ ...form, activeChannels: Number(e.target.value) })} className="input-field" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Total Storage (GB)</label>
+                  <input type="number" value={form.storageTotal} onChange={(e) => setForm({ ...form, storageTotal: Number(e.target.value) })} className="input-field" />
+                </div>
+                <div>
+                  <label className="block text-sm text-dark-300 mb-1">Used Storage (GB)</label>
+                  <input type="number" value={form.storageUsed} onChange={(e) => setForm({ ...form, storageUsed: Number(e.target.value) })} className="input-field" />
+                </div>
+              </div>
+              <div className="flex gap-3 pt-4">
+                <button type="button" onClick={() => setShowModal(false)} className="btn-ghost flex-1 border border-dark-600/50 text-center">Cancel</button>
+                <button type="submit" className="btn-primary flex-1 flex items-center justify-center gap-2">
+                  <Save className="w-4 h-4" />
+                  {editingNvr ? 'Update' : 'Add NVR'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
+          <div className="glass-card p-6 max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-white mb-2">Delete NVR</h3>
+            <p className="text-dark-400 mb-6">Are you sure you want to delete this NVR? This action cannot be undone.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteConfirm(null)} className="btn-ghost flex-1 border border-dark-600/50 text-center">Cancel</button>
+              <button onClick={() => handleDelete(deleteConfirm)} className="btn-danger flex-1 flex items-center justify-center gap-2">
+                <Trash2 className="w-4 h-4" />
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

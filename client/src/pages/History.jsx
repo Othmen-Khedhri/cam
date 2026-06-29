@@ -30,7 +30,7 @@ export default function History() {
   const [endDate, setEndDate] = useState('');
 
   const fetchHistory = () => {
-    const params = new URLSearchParams({ page, limit: 15 });
+    const params = new URLSearchParams({ page, limit: 20 });
     if (filterCamera) params.set('camera', filterCamera);
     if (filterEvent) params.set('event', filterEvent);
     if (startDate) params.set('startDate', startDate);

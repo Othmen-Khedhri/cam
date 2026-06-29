@@ -51,7 +51,7 @@ export default function Dashboard() {
     );
   }
 
-  const { cameras, alerts, nvr, recentAlerts } = stats;
+  const { cameras = {}, alerts = {}, nvr = {}, recentAlerts = [] } = stats;
 
   const cameraStatusData = [
     { name: 'Online', value: cameras.online },

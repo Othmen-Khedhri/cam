@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../api/axios';
 import {
   Camera, LayoutDashboard, Video, Settings, Users, AlertTriangle,
-  HardDrive, Clock, Bell, LogOut, Menu, X, ChevronRight, Search,
+  HardDrive, Clock, Bell, LogOut, Menu, X, ChevronRight,
   Shield
 } from 'lucide-react';
 
@@ -116,14 +116,7 @@ export default function Layout() {
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-dark-400 hover:text-white transition-colors">
               {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
-              <input
-                type="text"
-                placeholder="Search cameras, alerts..."
-                className="bg-dark-700/50 border border-dark-600/30 rounded-lg pl-10 pr-4 py-2 text-sm text-dark-200 placeholder-dark-500 focus:outline-none focus:border-blue-500/50 w-80"
-              />
-            </div>
+            <span className="text-sm text-dark-400 hidden md:block">Surveillance System</span>
           </div>
 
           <div className="flex items-center gap-4">
